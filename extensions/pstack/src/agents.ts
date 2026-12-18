@@ -34,6 +34,11 @@ function stripFrontmatter(markdown: string): string {
 	return markdown.slice(end + 4).trim();
 }
 
+/** Child sessions load no skills, so every pstack agent is told where skill files live. */
+function skillsRootHint(): string {
+	return `pstack skill files live under ${path.join(PACKAGE_ROOT, "skills")}/<name>/SKILL.md, including skills without a /skill: command. Read the file directly when your task or another skill names one.`;
+}
+
 /** Build the agent definitions the routing hook resolves by name. */
 export function buildAgentDefinitions(): Record<string, AgentDefinition> {
 	const workerRules = readRequired(WORKER_RULES);
@@ -67,6 +72,7 @@ export function buildAgentDefinitions(): Record<string, AgentDefinition> {
 			"",
 			"## Delegate",
 			"The task text is your complete brief. Do the work it names, verify against the real artifact, and report results with `PASS`, `ISSUES`, or `BLOCKED` plus evidence when the brief asks for a verdict.",
+			skillsRootHint(),
 		].join("\n"),
 		excludeTools: [...CHILD_EXCLUDED_TOOLS],
 		inheritProjectContext: false,
@@ -80,6 +86,7 @@ export function buildAgentDefinitions(): Record<string, AgentDefinition> {
 			"",
 			"## Read-only delegate",
 			"You have read-only tools. Explore and report; do not edit files or ask the user questions. Judge only what you can cite from the files you read.",
+			skillsRootHint(),
 		].join("\n"),
 		tools: [...READ_ONLY_TOOLS],
 		excludeTools: [...CHILD_EXCLUDED_TOOLS],
@@ -90,7 +97,7 @@ export function buildAgentDefinitions(): Record<string, AgentDefinition> {
 	const commentSickoAgent: AgentDefinition = {
 		name: "comment-sicko",
 		description: "Read-only comment reviewer that reports deletions and MUST KILL reshape targets. Never edits code.",
-		systemPrompt: [workerRules, "", commentSicko].join("\n"),
+		systemPrompt: [workerRules, "", commentSicko, skillsRootHint()].join("\n"),
 		tools: [...READ_ONLY_TOOLS],
 		excludeTools: [...CHILD_EXCLUDED_TOOLS],
 		readOnly: true,

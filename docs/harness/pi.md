@@ -46,7 +46,7 @@ Currently hidden from `/skill:` discovery: every `principle-*`, `poteto-mode`, `
 
 To expose a hidden skill again, delete its `!skills/<name>` line from `pi.skills` in `package.json`. Exclusion patterns in a package manifest must be written without a leading `./` (for example `!skills/principle-*`, not `!./skills/principle-*`); Pi's manifest matcher compares them against root-relative paths.
 
-At `before_agent_start` the extension adds a `pstack-skills` section naming the skills root, so a skill that names a hidden skill can read `<root>/<name>/SKILL.md` directly.
+At `before_agent_start` the extension adds a `pstack-skills` section naming the skills root, so a skill that names a hidden skill can read `<root>/<name>/SKILL.md` directly. Child sessions created by the subagent extension run with `noSkills` and `noExtensions`, so every pstack agent definition (`poteto-agent`, `generalPurpose`, `explore`, `comment-sicko`) also carries that skills root in its system prompt.
 
 ## Role configuration
 
