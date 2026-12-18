@@ -1,0 +1,52 @@
+{
+  "name": "pstack",
+  "version": "0.16.0",
+  "description": "pstack as a Pi package: the poteto-mode workflow, playbooks, principles, per-role model routing, and worker agents.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pstack",
+    "poteto-mode",
+    "workflow",
+    "principles",
+    "subagents"
+  ],
+  "files": [
+    "extensions/**/*.ts",
+    "agents/*.md",
+    "skills/**",
+    "prompts/*.md",
+    "docs/harness/pi.md",
+    "docs/guide/**",
+    "PHILOSOPHY.md",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/pstack/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./prompts/*.md"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "typebox": {
+      "optional": true
+    }
+  }
+}
