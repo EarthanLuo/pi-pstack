@@ -1,6 +1,6 @@
 {
   "name": "pstack",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "pstack as a Pi package: the poteto-mode workflow, playbooks, principles, per-role model routing, and worker agents.",
   "license": "MIT",
   "type": "module",
@@ -32,7 +32,16 @@
       "./extensions/pstack/index.ts"
     ],
     "skills": [
-      "./skills"
+      "./skills/*",
+      "!skills/principle-*",
+      "!skills/poteto-mode",
+      "!skills/setup-pstack",
+      "!skills/ketchup-video",
+      "!skills/make-bot-ui",
+      "!skills/statechart",
+      "!skills/figure-it-out",
+      "!skills/automate-me",
+      "!skills/typescript-best-practices"
     ],
     "prompts": [
       "./prompts/*.md"

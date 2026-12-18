@@ -38,6 +38,7 @@ When the model ignores a rule, ask whether the rule was enforceable before addin
 
 - The skills are a copy of upstream pstack with vocabulary changes only: Pi tool names, role names, Pi session paths, worktree-based isolation, and the removal of Cursor-only features.
 - Every deliberate difference from the Cursor build is recorded in `docs/harness/pi.md`, so a future sync can diff against it.
+- Skill visibility is package-owned: `pi.skills` in `package.json` decides which skills register as `/skill:` commands. Routed-only skills stay on disk and the extension injects the skills root so they remain readable by name.
 - Do not re-ship what Pi already has as separate extensions: `subagent`, `todos`, and `ask-user-question` are prerequisites, not code in this package. The pstack extension consumes their tools through events.
 - Do not keep a Claude Code adapter or other harness notes; Pi has one harness doc and it is this package's.
 - Third-party skill ports keep their upstream text and frontmatter, record the source and license in `THIRD-PARTY-NOTICES.md`, and reference each other by bare skill name.

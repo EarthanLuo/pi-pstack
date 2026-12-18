@@ -80,6 +80,7 @@ test("before_agent_start injects the role table and poteto-mode when enabled", a
 	const event = { systemPromptOptions: { sections: {} as Record<string, string> } };
 	for (const handler of handlers.get("before_agent_start") ?? []) await handler(event, ctx);
 	assert.match(event.systemPromptOptions.sections["pstack-role-table"] ?? "", /bug-fix: deepseek\/deepseek-flash:high/);
+	assert.match(event.systemPromptOptions.sections["pstack-skills"] ?? "", /skills\/<name>\/SKILL\.md/);
 	assert.match(event.systemPromptOptions.sections["pstack-mode"] ?? "", /poteto-mode/);
 
 	await commands.get("poteto-mode")!.handler("off", ctx);

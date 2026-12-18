@@ -38,6 +38,16 @@ Prerequisite Pi extensions: `subagent` (delegation), `todos` (the todo tool), an
 | cursor-team-kit extras | bundled skills **verify-this**, **loop-on-ci**, **fix-ci**, **get-pr-comments**; `ci-watcher` agent, `thermo-nuclear-code-quality-review` agent/skill, `pr-review-canvas`, and `.mdc` rules are not bundled |
 | Bugbot, Cursor Automations, cloud agents | not available in Pi; bot review comments are ordinary `gh` review threads |
 
+## Skill visibility
+
+Skill registration is package-owned: `pi.skills` in `package.json` starts from `./skills/*` and excludes the skills that do not need a `/skill:` command. Excluded skills stay on disk and in the published package, so playbooks and the pstack extension can read them directly by absolute path.
+
+Currently hidden from `/skill:` discovery: every `principle-*`, `poteto-mode`, `setup-pstack`, `ketchup-video`, `make-bot-ui`, `statechart`, `figure-it-out`, `automate-me`, and `typescript-best-practices`. The entry points `/poteto-mode` and `/setup-pstack` are extension commands and stay in the command menu.
+
+To expose a hidden skill again, delete its `!skills/<name>` line from `pi.skills` in `package.json`. Exclusion patterns in a package manifest must be written without a leading `./` (for example `!skills/principle-*`, not `!./skills/principle-*`); Pi's manifest matcher compares them against root-relative paths.
+
+At `before_agent_start` the extension adds a `pstack-skills` section naming the skills root, so a skill that names a hidden skill can read `<root>/<name>/SKILL.md` directly.
+
 ## Role configuration
 
 See `skills/setup-pstack/SKILL.md` for the role list, defaults, budget semantics, and the `pstack.json` shape. Defaults use the parent model (`inherit-parent`) for every role, so pstack runs unconfigured. Configure per-role models with `/setup-pstack` to get cheaper workers or a cross-vendor review panel.

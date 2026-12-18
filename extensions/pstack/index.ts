@@ -2,6 +2,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { buildAgentDefinitions } from "./src/agents.ts";
 import { buildRoleTable, vendorOf, type PstackConfig } from "./src/config.ts";
 import { MODE_ENTRY_TYPE, buildModePrompt, modeEnabledFromEntries } from "./src/mode.ts";
+import { SKILLS_DIR } from "./src/paths.ts";
 import { rewriteSubagentInput, type SubagentCallInput } from "./src/routing.ts";
 import { registerSetupCommand } from "./src/setup.ts";
 import { loadConfig } from "./src/store.ts";
@@ -14,6 +15,15 @@ interface CommandContextLike {
 
 /** Prerequisite tools pstack routes through when other Pi extensions provide them. */
 const EXPECTED_TOOLS = ["subagent", "todo", "AskUserQuestion"] as const;
+
+/** Always-on hint so routed-only skills (hidden from /skill: commands) stay readable by name. */
+function skillsSection(): string {
+	return [
+		"## pstack skill files",
+		"Not every pstack skill is registered as a /skill command. Every pstack skill file lives under " + SKILLS_DIR + "/<name>/SKILL.md.",
+		"When a pstack skill, playbook, or principle names another skill (for example \"the **architect** skill\" or \"the **principle-prove-it-works** skill\") and no /skill command exists for it, read that file directly at the path above.",
+	].join("\n");
+}
 
 export default function pstackExtension(pi: ExtensionAPI): void {
 	const agents = buildAgentDefinitions();
@@ -58,6 +68,7 @@ export default function pstackExtension(pi: ExtensionAPI): void {
 		const options = (event as { systemPromptOptions?: { sections?: Record<string, string> } }).systemPromptOptions;
 		if (!options) return;
 		options.sections = options.sections ?? {};
+		options.sections["pstack-skills"] = skillsSection();
 		options.sections["pstack-role-table"] = buildRoleTable(config);
 		if (modeEnabled) {
 			options.sections["pstack-mode"] = buildModePrompt();

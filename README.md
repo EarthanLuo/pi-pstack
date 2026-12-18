@@ -29,6 +29,8 @@ Prompt templates: `/fix <symptom>`, `/investigate <question>`, `/ship <PRs or br
 
 Vendored cursor-team-kit skills: `/skill:deslop`, `/skill:control-ui`, `/skill:control-cli`, `/skill:verify-this`, `/skill:loop-on-ci`, `/skill:fix-ci`, `/skill:get-pr-comments`. See `THIRD-PARTY-NOTICES.md`.
 
+`/skill:name` commands are listed for the manual-use skills only. The `principle-*` skills and the routed-only skills (`poteto-mode`, `setup-pstack`, `ketchup-video`, `make-bot-ui`, `statechart`, `figure-it-out`, `automate-me`, `typescript-best-practices`) are excluded from Pi skill discovery by `pi.skills` in `package.json`, while their files stay in the package for playbooks and the extension to read. Change that list in `package.json` to expose or hide a skill.
+
 Skills are available as `/skill:<name>`, for example `/skill:how`, `/skill:why`, `/skill:arena`, `/skill:swarm`, `/skill:interrogate`, `/skill:setup-pstack`. Most are hidden from automatic model selection and load when named or routed to by `poteto-mode`.
 
 ## Layout
