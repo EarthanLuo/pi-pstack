@@ -19,8 +19,8 @@ The remaining triggers live only here:
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → strip slop and dead code. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → prove it on the real surface, through a UI driver, a CLI run, or the project's verification skill.
+- Before commit → the **deslop** skill (`/skill:deslop`). Before review → **no-comments**.
+- Shipping UI / IDE / CLI → the **control-ui** or **control-cli** skill (`/skill:control-ui`, `/skill:control-cli`).
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.

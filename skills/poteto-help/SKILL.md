@@ -60,7 +60,7 @@ Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` alrea
 
 ## Pick a skill
 
-The default answer is `/poteto-mode`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt.
+The default answer is `/poteto-mode`, which runs most of the others when its steps need them. Name a skill directly when the user wants more or less of something than the playbook gives. Read the skill before you recommend it, and give one example prompt. Pi invokes a skill as `/skill:<name>`; the table keeps the short skill names.
 
 | The user wants to | Skill |
 |---|---|
@@ -81,7 +81,14 @@ The default answer is `/poteto-mode`, which runs most of the others when its ste
 | Have different models review a diff and try to break it | [`/interrogate`](../interrogate/SKILL.md) |
 | Fix a bug test-first when a cheap local test exists | [`/tdd`](../tdd/SKILL.md) |
 | Apply TypeScript rules to `.ts` or `.tsx` work | [`/typescript-best-practices`](../typescript-best-practices/SKILL.md) |
-| Strip comments before review, using a reviewer that didn't write them | [`/no-comments`](../no-comments/SKILL.md) |
+| Strip comments before review, using a reviewer that didn't write them | [`/skill:no-comments`](../no-comments/SKILL.md) |
+| Remove AI code slop from the diff before commit | [`/skill:deslop`](../deslop/SKILL.md) |
+| Drive and inspect a web, IDE, or Electron UI with a local browser harness | [`/skill:control-ui`](../control-ui/SKILL.md) |
+| Drive, inspect, and profile an interactive CLI or TUI with a local harness | [`/skill:control-cli`](../control-cli/SKILL.md) |
+| Prove or disprove a claim with baseline/treatment evidence and a verdict | [`/skill:verify-this`](../verify-this/SKILL.md) |
+| Watch PR checks and iterate on CI failures until green | [`/skill:loop-on-ci`](../loop-on-ci/SKILL.md) |
+| Inspect failing PR checks and apply focused fixes | [`/skill:fix-ci`](../fix-ci/SKILL.md) |
+| Fetch and summarize review comments from the active pull request | [`/skill:get-pr-comments`](../get-pr-comments/SKILL.md) |
 | Clean AI tells out of prose | [`/unslop`](../unslop/SKILL.md) |
 | Write docs, an RFC, a README, a PR description, or a commit message to a standard | [`/technical-writing`](../technical-writing/SKILL.md) |
 | Hear the last reply again in plain words | [`/bro`](../bro/SKILL.md) |

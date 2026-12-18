@@ -34,7 +34,8 @@ Prerequisite Pi extensions: `subagent` (delegation), `todos` (the todo tool), an
 | `~/.cursor/rules/pstack-models.mdc` | `~/.pi/agent/pstack.json` (role table injected by the extension) |
 | `~/.cursor/projects/<slug>/agent-transcripts/` | `~/.pi/agent/sessions/<encoded-cwd>/<timestamp>_<uuid>.jsonl` |
 | `/loop` | repeated turns; Pi has no loop command |
-| `/deslop`, `control-ui`, `control-cli` | not bundled; strip slop and prove changes with the project's verification skill or a real UI/CLI run |
+| `/deslop`, `control-ui`, `control-cli` | bundled skills **deslop**, **control-ui**, **control-cli** (from cursor-team-kit), invoked as `/skill:deslop`, `/skill:control-ui`, `/skill:control-cli` |
+| cursor-team-kit extras | bundled skills **verify-this**, **loop-on-ci**, **fix-ci**, **get-pr-comments**; `ci-watcher` agent, `thermo-nuclear-code-quality-review` agent/skill, `pr-review-canvas`, and `.mdc` rules are not bundled |
 | Bugbot, Cursor Automations, cloud agents | not available in Pi; bot review comments are ordinary `gh` review threads |
 
 ## Role configuration
@@ -44,6 +45,7 @@ See `skills/setup-pstack/SKILL.md` for the role list, defaults, budget semantics
 ## Differences from the Cursor build
 
 - Model slugs are gone from skill text. Playbooks name a role, and the extension resolves it.
+- The `cursor-team-kit` capabilities pstack refers to are bundled as skills: `deslop`, `control-ui`, `control-cli`, plus the kit extras `verify-this`, `loop-on-ci`, `fix-ci`, and `get-pr-comments`. See `THIRD-PARTY-NOTICES.md`. Skill references use the bare skill name or `/skill:<name>`, never the Cursor plugin layout.
 - `worker.md` and the `poteto-agent` skill-read instruction are inlined into the agent's system prompt instead of relying on kickoff text.
 - `AskUserQuestion` and `todo` are excluded from child tool lists, so a delegate cannot block on the user.
 - Panel skills (`arena`, `interrogate`) spawn `agent: "generalPurpose"` with per-seat model references from the exposed role table.

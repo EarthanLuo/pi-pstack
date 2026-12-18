@@ -1,6 +1,6 @@
 {
   "name": "pstack",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "pstack as a Pi package: the poteto-mode workflow, playbooks, principles, per-role model routing, and worker agents.",
   "license": "MIT",
   "type": "module",
@@ -21,7 +21,8 @@
     "docs/guide/**",
     "PHILOSOPHY.md",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts"

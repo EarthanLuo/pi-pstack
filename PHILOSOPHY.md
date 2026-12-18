@@ -40,6 +40,7 @@ When the model ignores a rule, ask whether the rule was enforceable before addin
 - Every deliberate difference from the Cursor build is recorded in `docs/harness/pi.md`, so a future sync can diff against it.
 - Do not re-ship what Pi already has as separate extensions: `subagent`, `todos`, and `ask-user-question` are prerequisites, not code in this package. The pstack extension consumes their tools through events.
 - Do not keep a Claude Code adapter or other harness notes; Pi has one harness doc and it is this package's.
+- Third-party skill ports keep their upstream text and frontmatter, record the source and license in `THIRD-PARTY-NOTICES.md`, and reference each other by bare skill name.
 
 ### 5. Map missing platform features to Pi-native primitives, not shadow infrastructure
 
@@ -48,7 +49,7 @@ When a Cursor feature does not exist in Pi, pick the smallest native equivalent 
 - Cloud agents become local git worktrees passed as `cwd`; no scheduler or VM layer is built.
 - `/loop` becomes repeated turns with a done check that can pass or fail.
 - Custom Modes become a session-scoped `/poteto-mode` command with state stored as a `pstack-mode` custom session entry, restored from the branch on resume.
-- Bugbot, Cursor Automations, and `cursor-team-kit` skills (`/deslop`, `control-ui`, `control-cli`) are dropped or rewritten as plain instructions. No compatibility shims claim to provide them.
+- Bugbot and Cursor Automations are dropped. The [`cursor-team-kit`](THIRD-PARTY-NOTICES.md) skills pstack refers to (`deslop`, `control-ui`, `control-cli`) plus four related kit skills (`verify-this`, `loop-on-ci`, `fix-ci`, `get-pr-comments`) are ported as plain skills, with the rest of the kit left out.
 
 ### 6. Session-native state, external configuration only
 

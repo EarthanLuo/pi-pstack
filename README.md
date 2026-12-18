@@ -27,6 +27,8 @@ Prerequisite Pi extensions (already present in this agent dir): `subagent`, `tod
 
 Prompt templates: `/fix <symptom>`, `/investigate <question>`, `/ship <PRs or branch>`.
 
+Vendored cursor-team-kit skills: `/skill:deslop`, `/skill:control-ui`, `/skill:control-cli`, `/skill:verify-this`, `/skill:loop-on-ci`, `/skill:fix-ci`, `/skill:get-pr-comments`. See `THIRD-PARTY-NOTICES.md`.
+
 Skills are available as `/skill:<name>`, for example `/skill:how`, `/skill:why`, `/skill:arena`, `/skill:swarm`, `/skill:interrogate`, `/skill:setup-pstack`. Most are hidden from automatic model selection and load when named or routed to by `poteto-mode`.
 
 ## Layout
@@ -35,7 +37,9 @@ Skills are available as `/skill:<name>`, for example `/skill:how`, `/skill:why`,
 package.json                  pi manifest: extension, skills, prompts
 extensions/pstack/index.ts    /poteto-mode, /setup-pstack, role table, subagent routing
 extensions/pstack/src/        config.ts, agents.ts, routing.ts, mode.ts, setup.ts, store.ts, paths.ts
-skills/                       poteto-mode + 22 playbooks, 24 principles, method skills, scripts
+skills/                       poteto-mode + 22 playbooks, 24 principles, method skills, scripts,
+                              and vendored cursor-team-kit skills (deslop, control-ui,
+                              control-cli, verify-this, loop-on-ci, fix-ci, get-pr-comments)
 prompts/                      fix.md, investigate.md, ship.md
 agents/comment-sicko.md       persona read by the comment-sicko agent definition
 docs/harness/pi.md            Cursor -> Pi mapping

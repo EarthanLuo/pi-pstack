@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0] - 2026-12-18
+
+- Vendor cursor-team-kit skills cited by pstack: `deslop`, `control-ui`, `control-cli` (A group), plus `verify-this` (referenced by `control-ui`), `loop-on-ci`, `fix-ci`, `get-pr-comments`.
+- Restore the `/deslop` and `control-ui` / `control-cli` references in `poteto-mode`, `opening-a-pr`, `autopilot-full`, and `shipping` as Pi skill names.
+- Add `THIRD-PARTY-NOTICES.md` with the cursor-team-kit MIT license.
+
 ## [0.16.0] - 2026-12-18
 
 - Port pstack to a Pi package: `extensions/`, `skills/`, `prompts/`.
