@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - `/poteto-mode` with no task in the TUI opens an AskUserQuestion-style tabbed form for the five prompt fields (goal, done check, proof, what you already know, real constraints). Only the goal is required; filled fields are sent as a labeled prompt, Esc cancels without changing the mode state, and non-TUI sessions keep the old notify fallback.
+- Shrink the `/poteto-mode` form modules from 386 to 190 lines and cut per-key form handling and render cost by more than half: cache the static layout per width, drop whole-frame re-truncation, sync field text incrementally, and skip key parsing for printable input. Rendered frames and behavior are unchanged.
 
 ## [0.18.0] - 2026-12-18
 

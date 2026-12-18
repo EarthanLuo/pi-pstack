@@ -1,293 +1,139 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EditorTheme } from "@earendil-works/pi-tui";
-import {
-	emptyModeFormValues,
-	filledFieldCount,
-	formatTaskPrompt,
-	MODE_FORM_FIELDS,
-	type ModeFormField,
-	type ModeFormValues,
-} from "./mode-form.ts";
+import { emptyModeFormValues, filledFieldCount, formatTaskPrompt, isFieldFilled, MODE_FORM_FIELDS, type ModeFormValues } from "./mode-form.ts";
 
-type DialogDone = (values: ModeFormValues | undefined) => void;
-
-interface KeybindingsLike {
-	matches(data: string, keybinding: string): boolean;
-}
-
-interface DialogComponent {
-	render(width: number): string[];
-	invalidate(): void;
-	handleInput(data: string): void;
-}
-
+type Done = (values: ModeFormValues | undefined) => void;
+interface KeybindingsLike { matches(data: string, keybinding: string): boolean; }
+type EditorLike = { focused: boolean; onSubmit: (text: string) => void; setText(text: string): void; getText(): string; render(width: number): string[]; handleInput(data: string): void };
 interface PiTuiModule {
-	Editor: new (tui: never, theme: EditorTheme) => {
-		focused: boolean;
-		onSubmit: (text: string) => void;
-		setText(text: string): void;
-		getText(): string;
-		render(width: number): string[];
-		handleInput(data: string): void;
-	};
-	Key: {
-		escape: string;
-		tab: string;
-		enter: string;
-		up: string;
-		down: string;
-		shift(key: string): string;
-	};
+	Editor: new (tui: never, theme: EditorTheme) => EditorLike;
+	Key: { escape: string; tab: string; enter: string; up: string; down: string; shift(key: string): string };
 	matchesKey(data: string, key: string): boolean;
 	truncateToWidth(text: string, width: number, ellipsis?: string): string;
 	visibleWidth(text: string): number;
 	wrapTextWithAnsi(text: string, width: number): string[];
 }
+interface DialogComponent { render(width: number): string[]; invalidate(): void; handleInput(data: string): void; }
+type Layout = { rule: string; hint: string[]; submitHint: string[]; fields: Array<{ title: string[]; description: string[] }> };
 
-function rule(theme: Theme, width: number): string {
-	return theme.fg("borderMuted", "─".repeat(Math.max(1, width)));
-}
+const HINT = "Enter next · Shift+Enter newline · Tab switch · Esc cancel";
+const SUBMIT_HINT = "↑/↓ move · Enter confirm · Tab switch · Esc cancel";
 
-/**
- * AskUserQuestion-style tabbed form for the five prompt fields. The factory is
- * async because pi-tui is imported on demand, keeping the pure form model
- * usable in unit tests without Pi installed.
- */
+/** AskUserQuestion-style tabbed form for the five prompt fields; pi-tui loads on demand so tests avoid Pi. */
 export async function createModeFormDialog(
-	tui: unknown,
-	theme: Theme,
-	_keybindings: KeybindingsLike,
-	done: DialogDone,
-	piTui?: unknown,
+	tui: unknown, theme: Theme, _keybindings: KeybindingsLike, done: Done, piTui?: unknown,
 ): Promise<DialogComponent> {
-	const { Editor, Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } = (piTui ??
-		(await import("@earendil-works/pi-tui"))) as PiTuiModule;
-
-	const editorTheme: EditorTheme = {
-		borderColor: (s) => theme.fg("accent", s),
-		selectList: {
-			selectedPrefix: (t) => theme.fg("accent", t),
-			selectedText: (t) => theme.fg("accent", t),
-			description: (t) => theme.fg("muted", t),
-			scrollInfo: (t) => theme.fg("dim", t),
-			noMatch: (t) => theme.fg("warning", t),
-		},
-	};
-	const editor = new Editor(tui as never, editorTheme);
+	const { Editor, Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } = (piTui ?? (await import("@earendil-works/pi-tui"))) as PiTuiModule;
+	const color = (name: string) => (text: string) => theme.fg(name, text);
+	const editor = new Editor(tui as never, {
+		borderColor: color("accent"),
+		selectList: { selectedPrefix: color("accent"), selectedText: color("accent"), description: color("muted"), scrollInfo: color("dim"), noMatch: color("warning") },
+	} as EditorTheme);
 	editor.focused = true;
-
 	const values = emptyModeFormValues();
-	const fieldCount = MODE_FORM_FIELDS.length;
-	const submitTab = fieldCount;
-	const totalTabs = fieldCount + 1;
-	let currentTab = 0;
-	let submitOption = 0;
-	let warning: string | null = null;
-	let cachedWidth: number | undefined;
-	let cachedLines: string[] | undefined;
-
-	const fieldAt = (tab: number): ModeFormField | undefined => MODE_FORM_FIELDS[tab];
-
-	function refresh(): void {
-		cachedWidth = undefined;
-		cachedLines = undefined;
-		(tui as { requestRender(): void }).requestRender();
-	}
-
-	/** Live values including whatever is currently typed in the active field. */
-	function snapshot(): ModeFormValues {
-		const current = fieldAt(currentTab);
-		if (!current) return { ...values };
-		return { ...values, [current.key]: editor.getText() };
-	}
-
-	function saveCurrentField(): void {
-		const field = fieldAt(currentTab);
-		if (!field) return;
-		values[field.key] = editor.getText();
-	}
-
-	function switchTab(tab: number): void {
-		saveCurrentField();
+	const fieldCount = MODE_FORM_FIELDS.length, submitTab = fieldCount, totalTabs = fieldCount + 1;
+	let currentTab = 0, submitOption = 0, warning: string | null = null, cachedWidth: number | undefined, cachedLines: string[] | undefined;
+	const layouts = new Map<number, Layout>();
+	const refresh = (): void => { cachedWidth = cachedLines = undefined; (tui as { requestRender(): void }).requestRender(); };
+	const layout = (width: number): Layout => {
+		const cached = layouts.get(width);
+		if (cached) return cached;
+		const wrap = (text: string): string[] => wrapTextWithAnsi(text, width);
+		const built: Layout = {
+			rule: theme.fg("borderMuted", "─".repeat(Math.max(1, width))),
+			hint: wrap(theme.fg("dim", HINT)),
+			submitHint: wrap(theme.fg("dim", SUBMIT_HINT)),
+			fields: MODE_FORM_FIELDS.map((field) => ({
+				title: wrap(
+					`${theme.fg("accent", "◆ ")}${theme.fg("text", theme.bold(field.label))}${theme.fg("muted", field.required ? " · required" : " · optional")}`,
+				),
+				description: wrap(theme.fg("muted", field.description)),
+			})),
+		};
+		layouts.set(width, built);
+		return built;
+	};
+	const currentField = () => MODE_FORM_FIELDS[currentTab];
+	const syncField = (): void => { const field = currentField(); if (field) values[field.key] = editor.getText(); };
+	const switchTab = (tab: number): void => {
 		currentTab = ((tab % totalTabs) + totalTabs) % totalTabs;
-		submitOption = 0;
-		warning = null;
-		const field = fieldAt(currentTab);
+		submitOption = 0; warning = null;
+		const field = currentField();
 		editor.setText(field ? values[field.key] : "");
 		refresh();
-	}
-
-	function commitField(): void {
-		const field = fieldAt(currentTab);
-		if (!field) return;
-		values[field.key] = editor.getText();
-		switchTab(currentTab + 1);
-	}
-
-	editor.onSubmit = () => commitField();
-
-	function startTask(): void {
-		const current = snapshot();
-		const prompt = formatTaskPrompt(current);
-		if (!prompt) {
-			warning = "The goal is required before starting.";
-			currentTab = 0;
-			submitOption = 0;
-			editor.setText(current.goal);
-			refresh();
-			return;
-		}
-		done(current);
-	}
-
+	};
+	const startTask = (): void => {
+		if (formatTaskPrompt(values)) return done({ ...values });
+		warning = "The goal is required before starting."; currentTab = 0; submitOption = 0; editor.setText(values.goal); refresh();
+	};
+	const move = (delta: number): void => { submitOption = Math.max(0, Math.min(1, submitOption + delta)); warning = null; refresh(); };
 	function handleInput(data: string): void {
-		if (matchesKey(data, Key.tab)) {
-			switchTab(currentTab + 1);
+		const onField = currentTab < fieldCount;
+		if (onField && data.length === 1 && data >= " " && data !== "\x7f") { editor.handleInput(data); syncField(); refresh(); return; }
+		if (matchesKey(data, Key.tab)) return switchTab(currentTab + 1);
+		if (matchesKey(data, Key.shift("tab"))) return switchTab(currentTab - 1);
+		if (matchesKey(data, Key.escape)) return done(undefined);
+		if (!onField) {
+			if (matchesKey(data, Key.up) || data === "k") return move(-1);
+			if (matchesKey(data, Key.down) || data === "j") return move(1);
+			if (matchesKey(data, Key.enter)) return submitOption === 1 ? done(undefined) : startTask();
 			return;
 		}
-		if (matchesKey(data, Key.shift("tab"))) {
-			switchTab(currentTab - 1);
-			return;
-		}
-		if (matchesKey(data, Key.escape)) {
-			done(undefined);
-			return;
-		}
-
-		if (currentTab === submitTab) {
-			if (matchesKey(data, Key.up) || data === "k") {
-				submitOption = Math.max(0, submitOption - 1);
-				warning = null;
-				refresh();
-				return;
-			}
-			if (matchesKey(data, Key.down) || data === "j") {
-				submitOption = Math.min(1, submitOption + 1);
-				warning = null;
-				refresh();
-				return;
-			}
-			if (matchesKey(data, Key.enter)) {
-				if (submitOption === 1) {
-					done(undefined);
-					return;
-				}
-				startTask();
-				return;
-			}
-			return;
-		}
-
-		if (matchesKey(data, Key.enter)) {
-			commitField();
-			return;
-		}
-
-		editor.handleInput(data);
-		refresh();
+		if (matchesKey(data, Key.enter)) return switchTab(currentTab + 1);
+		editor.handleInput(data); syncField(); refresh();
 	}
-
 	function render(width: number): string[] {
-		const renderWidth = Math.max(1, width);
-		if (cachedLines && cachedWidth === renderWidth) return cachedLines;
-		const lines: string[] = [];
-		const addWrapped = (text: string): void => {
-			lines.push(...wrapTextWithAnsi(text, renderWidth));
-		};
-
-		const current = snapshot();
-		const filled = filledFieldCount(current);
-		const title = "◆ poteto-mode";
-		const progressRaw = `${filled}/${fieldCount} filled`;
-		const gap = Math.max(1, renderWidth - visibleWidth(title) - visibleWidth(progressRaw));
-		lines.push(
-			truncateToWidth(
-				`${theme.fg("accent", theme.bold(title))}${" ".repeat(gap)}${theme.fg("muted", progressRaw)}`,
-				renderWidth,
-				"…",
-			),
-		);
-		lines.push(rule(theme, renderWidth));
-		lines.push("");
-
-		const tabs: string[] = [];
-		for (let index = 0; index < fieldCount; index++) {
-			const field = MODE_FORM_FIELDS[index]!;
-			const active = index === currentTab;
-			const answered = current[field.key].trim().length > 0;
-			const header = truncateToWidth(field.header, 16);
-			const text = ` ${answered ? "●" : "○"} ${header} `;
-			tabs.push(active ? theme.bg("selectedBg", theme.fg("text", text)) : theme.fg(answered ? "success" : "dim", text));
-		}
-		const submitActive = currentTab === submitTab;
+		const w = Math.max(1, width);
+		if (cachedLines && cachedWidth === w) return cachedLines;
+		const lines: string[] = [], l = layout(w);
+		const wrap = (text: string): void => { lines.push(...wrapTextWithAnsi(text, w)); };
+		const title = "◆ poteto-mode", progress = `${filledFieldCount(values)}/${fieldCount} filled`;
+		const gap = Math.max(1, w - visibleWidth(title) - visibleWidth(progress));
+		lines.push(truncateToWidth(`${theme.fg("accent", theme.bold(title))}${" ".repeat(gap)}${theme.fg("muted", progress)}`, w, "…"), l.rule, "");
+		const tabs = MODE_FORM_FIELDS.map((field, index) => {
+			const filled = isFieldFilled(values, field.key);
+			const text = ` ${filled ? "●" : "○"} ${field.header} `;
+			return index === currentTab ? theme.bg("selectedBg", theme.fg("text", text)) : theme.fg(filled ? "success" : "dim", text);
+		});
+		const canStart = isFieldFilled(values, "goal");
 		const submitText = " ✓ Start ";
-		const canStart = current.goal.trim().length > 0;
 		tabs.push(
-			submitActive
-				? theme.bg("selectedBg", theme.fg("text", submitText))
-				: theme.fg(canStart ? "success" : "dim", submitText),
+			currentTab === submitTab ? theme.bg("selectedBg", theme.fg("text", submitText)) : theme.fg(canStart ? "success" : "dim", submitText),
 		);
-		addWrapped(`${theme.fg("dim", "‹")} ${tabs.join(" ")} ${theme.fg("dim", "›")}`);
-
+		wrap(`${theme.fg("dim", "‹")} ${tabs.join(" ")} ${theme.fg("dim", "›")}`);
 		if (currentTab === submitTab) {
-			lines.push("");
-			addWrapped(theme.fg("accent", theme.bold("Review")));
-			lines.push("");
-			const prompt = formatTaskPrompt(current);
+			lines.push("", theme.fg("accent", theme.bold("Review")), "");
+			const prompt = formatTaskPrompt(values);
 			if (prompt) {
-				addWrapped(theme.fg("muted", "The message sent to start the task:"));
+				wrap(theme.fg("muted", "The message sent to start the task:"));
 				lines.push("");
-				addWrapped(theme.fg("text", prompt));
+				wrap(theme.fg("text", prompt));
 			} else {
-				addWrapped(theme.fg("dim", "(the goal is empty)"));
+				wrap(theme.fg("dim", "(the goal is empty)"));
 			}
-			lines.push("");
-			lines.push(rule(theme, renderWidth));
-			lines.push("");
-			if (warning) {
-				addWrapped(theme.fg("warning", `⚠ ${warning}`));
-			} else if (!canStart) {
-				addWrapped(theme.fg("warning", "⚠ The goal is required before starting."));
-			}
+			lines.push("", l.rule, "");
+			if (warning) wrap(theme.fg("warning", `⚠ ${warning}`));
+			else if (!canStart) wrap(theme.fg("warning", "⚠ The goal is required before starting."));
 			if (warning || !canStart) lines.push("");
-			const startSelected = submitOption === 0;
-			const cancelSelected = submitOption === 1;
-			addWrapped(
-				`${startSelected ? theme.fg("accent", "› ") : "  "}${theme.fg(startSelected ? "accent" : "text", "Start poteto-mode")}`,
-			);
-			addWrapped(
-				`${cancelSelected ? theme.fg("accent", "› ") : "  "}${theme.fg(cancelSelected ? "accent" : "text", "Cancel")}`,
-			);
-			lines.push("");
-			addWrapped(theme.fg("dim", "↑/↓ move · Enter confirm · Tab switch · Esc cancel"));
+			const row = (selected: boolean, text: string): string => `${selected ? theme.fg("accent", "› ") : "  "}${theme.fg(selected ? "accent" : "text", text)}`;
+			wrap(row(submitOption === 0, "Start poteto-mode"));
+			wrap(row(submitOption === 1, "Cancel"));
+			lines.push("", ...l.submitHint);
 		} else {
-			const field = MODE_FORM_FIELDS[currentTab]!;
-			lines.push("");
-			const required = field.required ? theme.fg("muted", " · required") : theme.fg("muted", " · optional");
-			addWrapped(`${theme.fg("accent", "◆ ")}${theme.fg("text", theme.bold(field.label))}${required}`);
-			addWrapped(theme.fg("muted", field.description));
-			lines.push("");
-			for (const line of editor.render(Math.max(1, renderWidth - 2))) lines.push(`  ${line}`);
+			const current = l.fields[currentTab]!;
+			lines.push("", ...current.title, ...current.description, "");
+			for (const line of editor.render(Math.max(1, w - 2))) lines.push(`  ${line}`);
 			lines.push("");
 			if (warning) {
-				addWrapped(theme.fg("warning", `⚠ ${warning}`));
+				wrap(theme.fg("warning", `⚠ ${warning}`));
 				lines.push("");
 			}
-			addWrapped(theme.fg("dim", "Enter next · Shift+Enter newline · Tab switch · Esc cancel"));
+			lines.push(...l.hint);
 		}
-
-		lines.push(rule(theme, renderWidth));
-		cachedWidth = renderWidth;
-		cachedLines = lines.map((line) => truncateToWidth(line, renderWidth, "…"));
+		lines.push(l.rule);
+		cachedWidth = w;
+		cachedLines = w < 3 ? lines.map((line) => truncateToWidth(line, w, "…")) : lines;
 		return cachedLines;
 	}
-
-	return {
-		render,
-		invalidate: () => {
-			cachedWidth = undefined;
-			cachedLines = undefined;
-		},
-		handleInput,
-	};
+	return { render, handleInput, invalidate: () => { cachedWidth = cachedLines = undefined; layouts.clear(); } };
 }
