@@ -35,13 +35,7 @@
       "./skills/*",
       "!skills/principle-*",
       "!skills/poteto-mode",
-      "!skills/setup-pstack",
-      "!skills/ketchup-video",
-      "!skills/make-bot-ui",
-      "!skills/statechart",
-      "!skills/figure-it-out",
-      "!skills/automate-me",
-      "!skills/typescript-best-practices"
+      "!skills/setup-pstack"
     ],
     "prompts": [
       "./prompts/*.md"
