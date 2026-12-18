@@ -20,6 +20,7 @@ Prerequisite Pi extensions (already present in this agent dir): `subagent`, `tod
 
 ```text
 /setup-pstack                                  # choose a budget and models per role (writes ~/.pi/agent/pstack.json)
+/poteto-mode                                  # TUI form: goal, done check, proof, context, constraints
 /poteto-mode fix the scroll drift on idle      # persistent mode + task
 /poteto-mode off                               # turn the mode off
 /skill:poteto-mode <task>                      # one-message native skill load

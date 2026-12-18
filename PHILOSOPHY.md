@@ -84,7 +84,7 @@ If a proposal fails these, it does not belong here.
 
 ## Non-goals
 
-- Re-implementing the subagent engine, todo list, or question dialog inside this package
+- Re-implementing the subagent engine, todo list, or the `AskUserQuestion` dialog inside this package (the `/poteto-mode` prompt form is a mode-specific form built on Pi's `ctx.ui.custom`)
 - Shipping concrete model slugs, provider names, or Cursor-only frontmatter in skills
 - A harness-abstraction layer across Cursor, Claude Code, and Pi
 - Cloud agents, automations, or bot-specific triage infrastructure

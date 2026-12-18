@@ -2,14 +2,26 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { buildAgentDefinitions } from "./src/agents.ts";
 import { buildRoleTable, vendorOf, type PstackConfig } from "./src/config.ts";
 import { MODE_ENTRY_TYPE, buildModePrompt, modeEnabledFromEntries } from "./src/mode.ts";
+import { formatTaskPrompt, type ModeFormValues } from "./src/mode-form.ts";
 import { SKILLS_DIR } from "./src/paths.ts";
 import { rewriteSubagentInput, type SubagentCallInput } from "./src/routing.ts";
 import { registerSetupCommand } from "./src/setup.ts";
 import { loadConfig } from "./src/store.ts";
 
+type CustomDialogFactory<T> = (
+	tui: unknown,
+	theme: never,
+	keybindings: never,
+	done: (value: T) => void,
+) => unknown | Promise<unknown>;
+
 interface CommandContextLike {
 	hasUI?: boolean;
-	ui: { notify(message: string, level?: "info" | "warning" | "error"): void };
+	mode?: string;
+	ui: {
+		notify(message: string, level?: "info" | "warning" | "error"): void;
+		custom?: <T>(factory: CustomDialogFactory<T>) => Promise<T>;
+	};
 	sessionManager: { getBranch(): unknown[] };
 }
 
@@ -106,13 +118,39 @@ export default function pstackExtension(pi: ExtensionAPI): void {
 				context.ui.notify("poteto-mode on. Send a task.", "info");
 				return;
 			}
+			if (!args) {
+				const custom = context.ui.custom;
+				if (context.hasUI && context.mode === "tui" && typeof custom === "function") {
+					const { createModeFormDialog } = await import("./src/mode-dialog.ts");
+					const values = await custom<ModeFormValues | undefined>((tui, theme, keybindings, done) =>
+						createModeFormDialog(tui, theme, keybindings, done),
+					);
+					if (!values) {
+						context.ui.notify("poteto-mode cancelled", "info");
+						return;
+					}
+					const prompt = formatTaskPrompt(values);
+					if (!prompt) {
+						context.ui.notify("poteto-mode cancelled: the goal is required", "warning");
+						return;
+					}
+					if (!modeEnabled) {
+						modeEnabled = true;
+						pi.appendEntry(MODE_ENTRY_TYPE, { enabled: true });
+					}
+					pi.sendUserMessage(prompt);
+					return;
+				}
+				if (!modeEnabled) {
+					modeEnabled = true;
+					pi.appendEntry(MODE_ENTRY_TYPE, { enabled: true });
+				}
+				context.ui.notify("poteto-mode on. Type your task, or /poteto-mode <task>. Turn it off with /poteto-mode off.", "info");
+				return;
+			}
 			if (!modeEnabled) {
 				modeEnabled = true;
 				pi.appendEntry(MODE_ENTRY_TYPE, { enabled: true });
-			}
-			if (!args) {
-				context.ui.notify("poteto-mode on. Type your task, or /poteto-mode <task>. Turn it off with /poteto-mode off.", "info");
-				return;
 			}
 			pi.sendUserMessage(args);
 		},

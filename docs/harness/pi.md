@@ -8,7 +8,7 @@ pstack ships as a Pi package (`pi install ./pi-pstack` or `pi -e ./pi-pstack`). 
 
 ## What the extension does
 
-1. **`/poteto-mode [task]` (persistent mode).** Turns the router on for the session, injects the poteto-mode `SKILL.md` into the system prompt every turn, and sends `task` as a user message. `/poteto-mode off` clears it and records the state in a `pstack-mode` custom session entry so a resumed session restores it. The native `/skill:poteto-mode <task>` still works as a one-message load.
+1. **`/poteto-mode [task]` (persistent mode).** Turns the router on for the session, injects the poteto-mode `SKILL.md` into the system prompt every turn, and sends `task` as a user message. In the TUI, `/poteto-mode` with no task opens a form with the five prompt fields (goal, done check, proof you want to see, what you already know, real constraints) using Pi's `ctx.ui.custom`; only the goal is required, and the filled fields become the user message (`Goal: ...` sections, or the bare goal when only that field is filled). Esc cancels without changing the mode state; non-TUI sessions keep the notify fallback. `/poteto-mode off` clears the mode and records the state in a `pstack-mode` custom session entry so a resumed session restores it. The native `/skill:poteto-mode <task>` still works as a one-message load.
 2. **`/setup-pstack`.** Enumerates `ctx.modelRegistry.getAvailable()`, asks for a budget and a model per role, and writes `~/.pi/agent/pstack.json` (`$PI_CODING_AGENT_DIR/pstack.json` when set). Flags: `--show`, `--reset`, `--set <role>=<model>[:<thinking>]`.
 3. **Role table injection.** At `before_agent_start`, adds a `pstack-role-table` section listing the configured model per role. When the mode is on, adds `pstack-mode` with the skill text.
 4. **Subagent routing.** Intercepts `tool_call` for the `subagent` tool:
@@ -59,4 +59,5 @@ See `skills/setup-pstack/SKILL.md` for the role list, defaults, budget semantics
 - `worker.md` and the `poteto-agent` skill-read instruction are inlined into the agent's system prompt instead of relying on kickoff text.
 - `AskUserQuestion` and `todo` are excluded from child tool lists, so a delegate cannot block on the user.
 - Panel skills (`arena`, `interrogate`) spawn `agent: "generalPurpose"` with per-seat model references from the exposed role table.
+- The `/poteto-mode` prompt form clones the AskUserQuestion layout with `ctx.ui.custom` and `@earendil-works/pi-tui`; it does not call or import the `ask-user-question` extension, which remains a model-facing tool.
 - The Claude Code harness doc is not shipped; this file replaces it.

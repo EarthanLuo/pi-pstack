@@ -31,7 +31,10 @@ function fakeCtx(overrides: Record<string, unknown> = {}) {
 	const ctx = {
 		hasUI: true,
 		mode: "tui",
-		ui: { notify: (message: string) => notices.push(message) },
+		ui: {
+			notify: (message: string) => notices.push(message),
+			custom: async <T>() => undefined as T,
+		},
 		model: { provider: "deepseek", id: "deepseek-flash" },
 		modelRegistry: {
 			getAvailable: () => [
@@ -96,6 +99,57 @@ test("poteto-mode command sends the task and records session state", async () =>
 	await commands.get("poteto-mode")!.handler("investigate the scroll drift", ctx);
 	assert.deepEqual(sent, ["investigate the scroll drift"]);
 	assert.deepEqual(entries.at(-1), { type: "pstack-mode", data: { enabled: true } });
+});
+
+test("poteto-mode with no args opens the form and sends the filled prompt", async () => {
+	const { commands, sent, entries } = await boot();
+	const { ctx } = fakeCtx({
+		ui: {
+			notify: () => {},
+			custom: async <T>() =>
+				({
+					goal: "fix the scroll drift on idle",
+					doneCheck: "the drift test passes",
+					proof: "",
+					known: "repro is in issue 4812",
+					constraints: "repro first",
+				}) as T,
+		},
+	});
+	await commands.get("poteto-mode")!.handler("", ctx);
+	assert.equal(sent.length, 1);
+	assert.match(sent[0]!, /^Goal: fix the scroll drift on idle/);
+	assert.match(sent[0]!, /Done check: the drift test passes/);
+	assert.match(sent[0]!, /What I already know: repro is in issue 4812/);
+	assert.match(sent[0]!, /Constraints: repro first/);
+	assert.ok(!sent[0]!.includes("Proof"));
+	assert.deepEqual(entries.at(-1), { type: "pstack-mode", data: { enabled: true } });
+});
+
+test("poteto-mode form cancel leaves mode unchanged", async () => {
+	const { commands, sent, entries } = await boot();
+	const { ctx, notices } = fakeCtx({
+		ui: {
+			notify: (message: string) => notices.push(message),
+			custom: async <T>() => undefined as T,
+		},
+	});
+	await commands.get("poteto-mode")!.handler("", ctx);
+	assert.deepEqual(sent, []);
+	assert.deepEqual(entries, []);
+	assert.match(notices.at(-1) ?? "", /cancelled/);
+});
+
+test("poteto-mode with no args keeps the notify fallback outside the TUI", async () => {
+	const { commands, sent, entries } = await boot();
+	const { ctx, notices } = fakeCtx({
+		hasUI: false,
+		ui: { notify: (message: string) => notices.push(message) },
+	});
+	await commands.get("poteto-mode")!.handler("", ctx);
+	assert.deepEqual(sent, []);
+	assert.deepEqual(entries.at(-1), { type: "pstack-mode", data: { enabled: true } });
+	assert.match(notices.at(-1) ?? "", /Type your task/);
 });
 
 test("tool_call rewrites subagent calls in place", async () => {

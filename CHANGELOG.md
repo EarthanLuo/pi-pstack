@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `/poteto-mode` with no task in the TUI opens an AskUserQuestion-style tabbed form for the five prompt fields (goal, done check, proof, what you already know, real constraints). Only the goal is required; filled fields are sent as a labeled prompt, Esc cancels without changing the mode state, and non-TUI sessions keep the old notify fallback.
+
 ## [0.18.0] - 2026-12-18
 
 - Package-owned skill visibility: `pi.skills` in `package.json` registers only the manual-use skills. The 24 `principle-*` skills, `poteto-mode`, `setup-pstack`, and the file-only skills (`ketchup-video`, `make-bot-ui`, `statechart`, `figure-it-out`, `automate-me`, `typescript-best-practices`) stay on disk and in npm files but are no longer `/skill:` commands or in `/` command discovery.

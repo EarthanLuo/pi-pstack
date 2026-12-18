@@ -47,6 +47,8 @@ A useful prompt carries up to five things, and each one fits in a sentence:
 - **What you already know.** A symptom, a repro step, a log line, or a link saves the agent a search.
 - **The real constraints.** "repro first", "don't change any code yet", "zero behavior change", and "let me review before proceeding" each change what the agent does.
 
+In the Pi TUI, running `/poteto-mode` with no task opens a tabbed form for those five fields. Only the goal is required. Esc cancels without starting the task.
+
 Here's one prompt with all five:
 
 ```text
